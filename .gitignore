@@ -1,0 +1,11 @@
+# Only the public reader, recovery tools and encrypted files belong in Git.
+/*
+!/.gitignore
+!/.nojekyll
+!/index.html
+!/archive.js
+!/README.md
+!/rebuild.py
+!/v1/
+/v1/*
+!/v1/*.bin
