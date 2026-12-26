@@ -108,7 +108,14 @@ async function fetchDownload(a,mime){
       notify('Opening '+a.filename+' · '+(i+1)+' / '+a.chunks.length);
       parts.push(await parent.openFamilyResource(ref));
     }
-    const b=new Blob(parts,{type:mime});
+    // A document may reuse a scan that also appears in another volume.
+    // These slices preserve the complete original file, including internal links.
+    const content=a.ranges?a.ranges.map(([i,start,n])=>{
+      const part=parts[i];
+      if(!part||start<0||n<1||start+n>part.byteLength)throw Error('Invalid page data');
+      return part.subarray(start,start+n);
+    }):parts;
+    const b=new Blob(content,{type:mime});
     if(b.size!==a.size)throw Error('Incomplete file');
     saveFile(b,mime,a.filename);notify('Download ready');
   }catch{notify('Unable to open this document. Please try again.')}

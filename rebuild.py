@@ -89,7 +89,16 @@ def verify(key, output=None):
         return media
 
     def document(record):
-        raw = b''.join(packet(block) for block in record['chunks'])
+        pieces = [packet(block) for block in record['chunks']]
+        if 'ranges' in record:
+            segments = []
+            for i, offset, count in record['ranges']:
+                if i < 0 or i >= len(pieces) or count <= 0 or offset < 0 or offset + count > len(pieces[i]):
+                    raise ValueError("Invalid attachment fragment.")
+                segments.append(memoryview(pieces[i])[offset:offset + count])
+            raw = b''.join(segments)
+        else:
+            raw = b''.join(pieces)
         if len(raw) != record['size']:
             raise ValueError("Incomplete attachment.")
         return {'filename': record['filename'], 'val': base64.b64encode(raw).decode()}
