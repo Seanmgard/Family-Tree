@@ -7,9 +7,11 @@ function say(message,bad=false){
   status.textContent=message;
   status.classList.toggle('bad',bad);
 }
-async function openPacket(key,id){
+async function openPacket(key,id,revision=''){
   if(!/^(library|[a-f0-9]{30})$/.test(id))throw Error('Invalid resource');
-  const response=await fetch('v1/'+id+'.bin',{credentials:'omit',referrerPolicy:'no-referrer',cache:id==='library'?'no-cache':'default'});
+  if(revision&&!/^[a-f0-9]{40}$/.test(revision))throw Error('Invalid edition');
+  const path=revision?'https://raw.githubusercontent.com/Seanmgard/Family-Tree/'+revision+'/':'v1/';
+  const response=await fetch(path+id+'.bin',{credentials:'omit',referrerPolicy:'no-referrer',cache:id==='library'?'no-cache':'default'});
   if(!response.ok)throw Error('File unavailable');
   const input=new Uint8Array(await response.arrayBuffer());
   return new Uint8Array(await crypto.subtle.decrypt(
@@ -36,12 +38,13 @@ async function unlock(value){
     frame.title='Interactive family archive';
     frame.allow='fullscreen';
     frame.referrerPolicy='no-referrer';
+    const remote=new Set(payload.additional||[]);
     const allowed=new Set([...payload.blocks,...Object.values(payload.documents).flatMap(v=>v.chunks)]);
     const cache=new Map();
     Object.defineProperty(window,'openFamilyResource',{value:id=>{
       if(!allowed.has(id))throw Error('Not part of this edition');
       if(cache.has(id))return cache.get(id);
-      const f=openPacket(key,id).catch(err=>{cache.delete(id);throw err});
+      const f=openPacket(key,id,remote.has(id)?payload.mediaRevision:"").catch(err=>{cache.delete(id);throw err});
       if(cache.size>24)cache.delete(cache.keys().next().value);
       cache.set(id,f);return f;
     }});

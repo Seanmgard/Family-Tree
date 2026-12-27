@@ -6,7 +6,7 @@ Explore the tree, open a profile or search for a name. The timeline, artifacts, 
 
 ## Hosting
 
-Use **Settings → Pages → Deploy from a branch → main → / (root)** if Pages is available on the account. This is a static site. No build process, API keys or external assets are needed. The repository and the welcome page can be public. Keep the invitation, private key and original unencrypted files outside Git. Only add encrypted family records to this repository.
+Use **Settings → Pages → Deploy from a branch → main → / (root)** if Pages is available on the account. This is a static site. The site loads the encrypted library from Pages and additional encrypted media from a pinned revision of the archive-media branch in this repository. Only the browser holding the invitation can decrypt these files. The invitation is never sent in media requests. The repository and the welcome page can be public. Keep the invitation, private key and original unencrypted files outside Git. Only add encrypted family records to this repository.
 
 Public files include the reader, these instructions, the recovery program and encrypted data. The library, images and embedded downloads are protected with AES-256-GCM. The browser decrypts the library first and requests individual encrypted packets when you open exhibits or downloads. The key is in the URL fragment, which browsers omit from HTTP requests. The reader uses no trackers.
 
@@ -14,7 +14,7 @@ Public files include the reader, these instructions, the recovery program and en
 
 ## Offline recovery
 
-With Python 3.10+ and the Python `cryptography` package installed, run from a complete checkout.
+With Python 3.10+ and the Python `cryptography` package installed, use a complete clone with both the main and archive-media history. If you have a single-branch clone, first run `git fetch origin archive-media`. You can also pass `--media-dir /path/to/media-checkout` with a separate copy of that branch. Preserve its history alongside main when backing up the site.
 
 ```sh
 python3 rebuild.py --check

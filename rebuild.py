@@ -10,6 +10,7 @@ import os
 from pathlib import Path
 import re
 import tempfile
+import subprocess
 
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
@@ -40,7 +41,9 @@ def encoded(value):
     return s.replace('<', r'\u003c').replace('>', r'\u003e').encode()
 
 
-def verify(key, output=None):
+def verify(key, output=None, media_dir=None):
+    extra=set()
+    revision=''
     box = AESGCM(key)
     nonces = {}
     verified = set()
@@ -49,7 +52,15 @@ def verify(key, output=None):
     def packet(name):
         if not re.fullmatch(r'library|[0-9a-f]{30}', name):
             raise ValueError("Invalid packet name.")
-        raw = (DATA / (name + '.bin')).read_bytes()
+        if name not in extra:
+            raw = (DATA / (name + '.bin')).read_bytes()
+        elif media_dir is not None:
+            raw = (media_dir / (name + '.bin')).read_bytes()
+        else:
+            try:
+                raw = subprocess.check_output(['git', '-C', str(ROOT), 'show', revision + ':' + name + '.bin'], stderr=subprocess.DEVNULL)
+            except (FileNotFoundError, subprocess.CalledProcessError) as exc:
+                raise ValueError('Fetch the archive-media branch, or supply its checkout with --media-dir.') from exc
         iv = raw[:12]
         if nonces.setdefault(iv, name) != name:
             raise ValueError("Duplicate nonce.")
@@ -60,6 +71,10 @@ def verify(key, output=None):
         return data
 
     archive = json.loads(gzip.decompress(packet('library')))
+    revision = archive.get('mediaRevision', '')
+    extra.update(archive.get('additional', []))
+    if extra and not re.fullmatch(r'[a-f0-9]{40}',revision):
+        raise ValueError('Invalid supplemental revision.')
     digest = hashlib.sha256()
     size = 0
 
@@ -110,7 +125,7 @@ def verify(key, output=None):
     emit(archive['tail'].encode())
     if digest.hexdigest() != archive['sha'] or size != archive['size']:
         raise ValueError("The original HTML checksum did not match.")
-    if verified != {f.name for f in DATA.iterdir()}:
+    if verified != ({f.name for f in DATA.iterdir()} | {n+'.bin' for n in extra}):
         raise ValueError("Unexpected or missing files in the encrypted directory.")
     print(f"Verified {len(verified)} authenticated files, {len(archive['media'])} exhibits, "
           f"{len(archive['documents'])} downloads and {size} HTML bytes.")
@@ -123,17 +138,18 @@ def main():
     mode.add_argument('--check', action='store_true', help='Verify without saving private material.')
     mode.add_argument('--output', type=Path, help='New offline HTML file outside this repository.')
     parser.add_argument('--key-file', type=Path, help='Local invitation file outside this repository.')
+    parser.add_argument('--media-dir', type=Path, help='Optional checkout of the encrypted archive-media branch.')
     args = parser.parse_args()
     key = parse_key(args.key_file)
     if args.check:
-        return verify(key)
+        return verify(key, media_dir=args.media_dir)
     dst = args.output.resolve()
     if dst.is_relative_to(ROOT) or dst.exists() or dst.suffix.lower() != '.html':
         raise ValueError("Use a new .html filename outside this checkout.")
     temp = tempfile.NamedTemporaryFile(dir=dst.parent, delete=False)
     try:
         with temp:
-            verify(key, temp)
+            verify(key, temp, args.media_dir)
         os.link(temp.name, dst)
     finally:
         Path(temp.name).unlink(missing_ok=True)
