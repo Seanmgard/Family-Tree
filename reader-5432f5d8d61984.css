@@ -688,3 +688,15 @@ summary::-webkit-details-marker{display:none}
 #treeSvg .treePerson.inquiry .famtext{font-family:var(--ital);font-style:normal;fill:#533f26}
 #treeSvg .treePerson.inquiry:hover .twig,#treeSvg .treePerson.inquiry:focus .twig{stroke:#584726;stroke-width:2.2px}
 #treeSvg .inquiry .twig{fill:#f1ead9}#treeSvg .treePerson.inquiry:hover .twig{fill:#ecdfc5}
+.chapterCollection{margin:48px 0 24px;border-top:1px solid #d4d9ce;padding-top:26px}
+.chapterCollection h3{font:clamp(24px,1.2em,32px)/1.17 var(--title);margin:0 0 14px}
+.chapterRecord{display:grid;width:100%;text-align:left;grid-template-columns:88px minmax(0,1fr) 22px;align-items:center;gap:18px;padding:13px 8px 13px 2px;border-bottom:1px solid #e7e6df}
+.chapterThumb{width:88px;height:68px;border-radius:5px;background:#f1f0e9;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.chapterThumb img{width:100%;height:100%;object-fit:contain}
+.chapterRecord small{display:block;color:#50695e;font:14px/1.35 var(--sans);margin-bottom:5px}
+.chapterRecord strong{font:20px/1.17 var(--serif);text-wrap:pretty}
+.chapterRecord svg{color:#507267}
+.chapterRecord:hover,.chapterRecord:focus-visible{background:#f5f5ef}
+.chapterCollection summary{cursor:pointer;color:var(--teal);width:fit-content;padding:16px 8px 12px 1px;font:16px/1.2 Button,var(--sans)}
+.chapterCollection details[open] summary span:first-child,.chapterCollection details:not([open]) summary span+span{display:none}
+@media(max-width:570px){.chapterRecord{grid-template-columns:68px minmax(0,1fr) 18px;gap:13px}.chapterThumb{width:68px;height:61px}.chapterRecord strong{font-size:19px}.chapterCollection{margin-top:34px}}

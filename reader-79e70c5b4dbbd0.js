@@ -114,7 +114,7 @@ const modes={fan:'Fan chart',pedigree:'Pedigree',people:'People'};
 const views=['tree','artifacts','timeline','places','summary'],names={tree:'Tree',artifacts:'Artifacts',timeline:'Timeline',places:'Places',summary:'Summary'};
 const sideNames={both:'Both sides',gardner:'Gardner',murphy:'Murphy'};
 const allPeriods=[['all','All years',0,3000],['1800','Before 1900',0,1899],['1900','1900–1929',1900,1929],['1930','1930–1939',1930,1939],['1940','1940–1949',1940,1949],['1950','1950–1979',1950,1979],['1980','1980 onward',1980,3000]];
-const app={view:'tree',branch:edition.key,focus:'',roots:edition.roots.slice(),chart:'fan',gens:6,zoom:1,tx:0,ty:0,collapsed:new Set(),region:'chi',mc:null,mz:1,epoch:'all',stories:'story',person:'',kind:'all',gallery:'cards',sort:'family',q:'',chapter:'',panel:'',lastFocus:null};
+const app={view:'tree',branch:edition.key,focus:'',roots:edition.roots.slice(),chart:'fan',gens:5,zoom:1,tx:0,ty:0,collapsed:new Set(),region:'chi',mc:null,mz:1,epoch:'all',stories:'story',person:'',kind:'all',gallery:'cards',sort:'family',q:'',chapter:'',panel:'',lastFocus:null};
 const period=()=>allPeriods.find(q=>q[0]===app.epoch)||allPeriods[0];
 const inTime=e=>!e.year&&app.epoch==='all'||e.year>=period()[2]&&e.year<=period()[3];
 const onSide=e=>!!e&&(app.branch==='both'||e.branch==='both'||e.branch===app.branch);
@@ -607,7 +607,7 @@ const atHome=()=>app.roots.join()===edition.roots.join();
 const chartPerson=n=>slots.get(n),stemNumber=p=>indices.get(p.id);
 const branchState=p=>p.lead?' inquiry':p.probable?' tentative':'';
 function resetTree(roots=edition.roots){
- app.roots=roots.slice();indexKin();app.gens=Math.min(limit,minor()?4:6);
+ app.roots=roots.slice();indexKin();app.gens=Math.min(limit,5+Number(pairRoot()));
  app.focus='';app.tx=0;app.ty=0;app.zoom=1;app.collapsed.clear();
  if(limit<=2&&!pairRoot())app.chart='pedigree'
 }
@@ -789,6 +789,14 @@ function bookImage(k,spot){
  const a=A[k],s=a.spots[spot],variant=!!s&&pictures[k]?.['z'+spot]?'z'+spot:'large';
  return btn('art:'+k+(s?':'+spot:''),pic(k,variant,a.name)+`<span class="expand">${ic('full',15)}</span>`,'bookimage','Enlarge '+a.name)
 }
+function chapterCollection(ch){
+ const list=(ch.related||[]).map(getA).filter(Boolean);
+ if(!list.length)return '';
+ const cards=items=>items.map(a=>btn('art:'+a.id,
+  '<span class="chapterThumb">'+pic(a.id,'small','')+'</span><span><small>'+esc(a.date||a.year||a.type)+'</small><strong>'+esc(a.name)+'</strong></span>'+ic('right',18),'chapterRecord','Open '+a.name)).join('');
+ const extra=list.length-3;
+ return '<section class="chapterCollection"><h3>More from this chapter</h3>'+cards(list.slice(0,3))+(extra>0?'<details><summary><span>See '+extra+' more '+(extra===1?'record':'records')+'</span><span>Show fewer records</span></summary>'+cards(list.slice(3))+'</details>':'')+'</section>'
+}
 function drawBook(part){
  const list=activeChapters(),ch=activeChapter(),ix=list.indexOf(ch);
  app.chapter=ch.id;
@@ -806,7 +814,7 @@ function drawBook(part){
  <div class="dateLine">${esc(ch.place)} · ${esc(ch.date)}</div>
  <h2>${esc(ch.title)}</h2></header>
  <div class="prose">${s}</div>
- <div class="bookEnd">${peopleIn(ch.people)}${linkedSources(ch.sources)}</div>
+ ${chapterCollection(ch)}<div class="bookEnd">${peopleIn(ch.people)}${linkedSources(ch.sources)}</div>
  <div class="nextPrev">${ix>0?btn('chapter:'+list[ix-1].id,ic('left',17)+' Previous','neutral'):''}
  ${ix<list.length-1?btn('chapter:'+list[ix+1].id,'Next chapter '+ic('arrow',18),'mainAction'):btn('chapter:'+list[0].id,'Return to the beginning','mainAction')}</div>
  ${ix<list.length-1?'<div class="nextTitle">'+esc(list[ix+1].title)+'</div>':'<div class="nextTitle">End of the book</div>'}
@@ -880,7 +888,7 @@ function lightSequence(k){
  }
  if(app.view==='artifacts'&&artSequence.includes(k))return artSequence;
  if(app.view==='summary'&&side.hidden){
-  const list=unique(activeChapter().parts.flatMap(p=>[p.art,p.second].filter(Boolean)));
+  const ch=activeChapter(),list=unique([...ch.parts.flatMap(p=>[p.art,p.second].filter(Boolean)),...(ch.related||[])]);
   if(list.includes(k))return list
  }
  const a=A[k],alternates=unique([k,...a.compare,...(a.people.length?P[a.people[0]].art:[])]).filter(x=>A[x]);
